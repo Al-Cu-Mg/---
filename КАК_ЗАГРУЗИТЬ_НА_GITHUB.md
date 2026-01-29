@@ -30,33 +30,49 @@ git commit -m "Initial commit: система мониторинга судов 
 
 ## Шаг 3: Привязать удалённый репозиторий и отправить код
 
-Замените `ВАШ_ЛОГИН` и `ИМЯ_РЕПОЗИТОРИЯ` на свои данные с GitHub.
+Замените `ВАШ_ЛОГИН` и `ИМЯ_РЕПОЗИТОРИЯ` на свои данные с GitHub (например логин `Al-Cu-Mg`, репозиторий `ship-monitoring`).
+
+Если при `git remote add origin ...` появится **«error: remote origin already exists»** — значит адрес уже задан. Тогда просто поменяйте URL:
 
 ```bash
-# Добавить удалённый репозиторий (подставьте свой URL)
-git remote add origin https://github.com/ВАШ_ЛОГИН/ИМЯ_РЕПОЗИТОРИЯ.git
+# Заменить URL удалённого репозитория (подставьте свой!)
+git remote set-url origin https://github.com/ВАШ_ЛОГИН/ИМЯ_РЕПОЗИТОРИЯ.git
 
-# Переименовать ветку в main (если нужно)
-git branch -M main
+# Проверить
+git remote -v
 
-# Отправить код на GitHub
+# Отправить код
 git push -u origin main
 ```
 
-**Пример:** если ваш логин `dmitrij` и репозиторий `ship-monitoring`:
+При **первой** настройке (когда origin ещё нет):
 
 ```bash
-git remote add origin https://github.com/dmitrij/ship-monitoring.git
+git remote add origin https://github.com/ВАШ_ЛОГИН/ИМЯ_РЕПОЗИТОРИЯ.git
 git branch -M main
 git push -u origin main
 ```
 
 ## Если GitHub просит авторизацию
 
-- **По паролю:** логин и пароль больше не принимаются. Нужен **Personal Access Token (PAT)**.
-  1. GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)**.
-  2. **Generate new token**, отметьте право `repo`.
-  3. При `git push` в поле пароля вставьте этот токен.
+**Важно:** обычный пароль от аккаунта GitHub при `git push` больше не работает. Нужен **Personal Access Token (PAT)**.
+
+### Как создать токен
+
+1. Зайдите на [github.com](https://github.com) → ваш профиль (правый верхний угол) → **Settings**.
+2. В левом меню внизу: **Developer settings** → **Personal access tokens** → **Tokens (classic)**.
+3. **Generate new token (classic)**. При запросе пароля введите пароль от GitHub.
+4. **Note:** например «Практика СИИ». Срок — по желанию (30 days / 90 days / No expiration).
+5. Отметьте галочку **repo** (полный доступ к репозиториям).
+6. Внизу нажмите **Generate token**. Скопируйте токен сразу — потом его не покажут.
+
+### Как использовать токен при push
+
+При команде `git push`:
+- **Username:** ваш логин GitHub (например `Al-Cu-Mg`).
+- **Password:** вставьте **токен** (не пароль от входа).
+
+Токен можно один раз сохранить в «связке ключей» (Keychain) на Mac — тогда при следующих push пароль спрашивать не будет.
 
 - **По SSH:** если настроен ключ:
   ```bash
