@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система мониторинга судов в порту</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚢 Система мониторинга судов в порту</h1>
+            <p class="subtitle">Детектирование, классификация и сегментация судов с использованием YOLO</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-button active" data-tab="upload">Загрузка файлов</button>
+            <button class="tab-button" data-tab="camera">Веб-камера</button>
+            <button class="tab-button" data-tab="stream">Стрим по ссылке</button>
+            <button class="tab-button" data-tab="history">История</button>
+            <button class="tab-button" data-tab="stats">Статистика</button>
+        </nav>
+
+        <!-- Upload Tab -->
+        <div id="upload-tab" class="tab-content active">
+            <div class="upload-section">
+                <h2>Загрузка изображения или видео</h2>
+                
+                <div class="upload-options">
+                    <div class="upload-option">
+                        <label for="image-upload" class="upload-label">
+                            <div class="upload-box">
+                                <span class="upload-icon">📷</span>
+                                <span>Загрузить изображение</span>
+                            </div>
+                        </label>
+                        <input type="file" id="image-upload" accept="image/*" style="display: none;">
+                    </div>
+
+                    <div class="upload-option">
+                        <label for="video-upload" class="upload-label">
+                            <div class="upload-box">
+                                <span class="upload-icon">🎥</span>
+                                <span>Загрузить видео</span>
+                            </div>
+                        </label>
+                        <input type="file" id="video-upload" accept="video/*" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="options-panel">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="enable-segmentation">
+                        <span>Включить сегментацию</span>
+                    </label>
+                    <label class="checkbox-label" id="frame-skip-label" style="display: none;">
+                        <span>Обрабатывать каждый</span>
+                        <input type="number" id="frame-skip" value="5" min="1" max="30" style="width: 60px; margin: 0 5px;">
+                        <span>кадр</span>
+                    </label>
+                </div>
+
+                <div id="file-preview" class="file-preview" style="display: none;">
+                    <h3>Предпросмотр файла</h3>
+                    <div id="preview-content"></div>
+                    <button id="process-button" class="process-button">Обработать</button>
+                </div>
+
+                <div id="processing-status" class="status-message" style="display: none;"></div>
+            </div>
+
+            <div id="results-section" class="results-section" style="display: none;">
+                <h2>Результаты обработки</h2>
+                <div class="results-container">
+                    <div class="result-image-container">
+                        <h3>Обработанное изображение</h3>
+                        <canvas id="result-canvas"></canvas>
+                    </div>
+                    <div class="result-details">
+                        <div class="stat-card">
+                            <div class="stat-value" id="ship-count">0</div>
+                            <div class="stat-label">Обнаружено судов</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="avg-confidence">0%</div>
+                            <div class="stat-label">Средняя уверенность</div>
+                        </div>
+                        <div class="detections-table-container">
+                            <h3>Детекции</h3>
+                            <table id="detections-table" class="detections-table">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Класс</th>
+                                        <th>Уверенность</th>
+                                        <th>Координаты</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Tab -->
+        <div id="camera-tab" class="tab-content">
+            <div class="camera-section">
+                <h2>Обработка в реальном времени</h2>
+                <div class="camera-controls">
+                    <button type="button" id="start-camera" class="camera-button">Запустить камеру</button>
+                    <button type="button" id="stop-camera" class="camera-button" style="display: none;">Остановить камеру</button>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="camera-segmentation">
+                        <span>Включить сегментацию</span>
+                    </label>
+                </div>
+                <div class="camera-container">
+                    <video id="camera-video" autoplay playsinline style="display: none;"></video>
+                    <canvas id="camera-canvas"></canvas>
+                </div>
+                <div class="camera-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="camera-ship-count">0</div>
+                        <div class="stat-label">Судов в кадре</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="camera-confidence">0%</div>
+                        <div class="stat-label">Уверенность</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stream by URL Tab -->
+        <div id="stream-tab" class="tab-content">
+            <div class="stream-section">
+                <h2>Обработка стрима по ссылке</h2>
+                <p class="stream-hint">Вставьте ссылку на YouTube, Rutube или прямую ссылку на видео. Будут обработаны кадры и обнаружены корабли.</p>
+                <div class="stream-form">
+                    <div class="stream-row">
+                        <label for="stream-url">Ссылка на видео / стрим</label>
+                        <input type="url" id="stream-url" placeholder="https://www.youtube.com/watch?v=... или https://rutube.ru/...">
+                    </div>
+                    <div class="stream-options">
+                        <div class="stream-row">
+                            <label for="stream-duration">Обрабатывать (секунд)</label>
+                            <input type="number" id="stream-duration" value="60" min="10" max="600" step="10">
+                        </div>
+                        <div class="stream-row">
+                            <label for="stream-frame-skip">Обрабатывать каждый N-й кадр</label>
+                            <input type="number" id="stream-frame-skip" value="5" min="1" max="30">
+                        </div>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="stream-segmentation">
+                            <span>Включить сегментацию</span>
+                        </label>
+                    </div>
+                    <button type="button" id="stream-process-btn" class="process-button">Обработать стрим</button>
+                </div>
+                <div id="stream-status" class="status-message" style="display: none;"></div>
+                <div id="stream-results" class="stream-results" style="display: none;">
+                    <h3>Результаты обработки стрима</h3>
+                    <div class="stream-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="stream-total-ships">0</div>
+                            <div class="stat-label">Всего судов</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stream-avg-conf">0%</div>
+                            <div class="stat-label">Средняя уверенность</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stream-frames">0</div>
+                            <div class="stat-label">Обработано кадров</div>
+                        </div>
+                    </div>
+                    <div class="stream-frame-preview">
+                        <h4>Последний обработанный кадр</h4>
+                        <img id="stream-last-frame" alt="Результат" style="max-width: 100%; border-radius: 8px;">
+                    </div>
+                    <div class="stream-highlights" id="stream-highlights">
+                        <h4>Кадры с обнаруженными судами</h4>
+                        <p class="stream-highlights-hint">Скриншоты кадров, в которых распознаны суда (номер кадра, время, количество).</p>
+                        <div id="stream-highlights-gallery" class="stream-highlights-gallery"></div>
+                    </div>
+                    <div class="stream-detections">
+                        <h4>Детекции на последнем кадре</h4>
+                        <table id="stream-detections-table" class="detections-table">
+                            <thead>
+                                <tr><th>№</th><th>Класс</th><th>Уверенность</th><th>Координаты</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history-tab" class="tab-content">
+            <div class="history-section">
+                <h2>История запросов</h2>
+                <div class="history-controls">
+                    <select id="history-filter">
+                        <option value="">Все типы</option>
+                        <option value="image">Изображения</option>
+                        <option value="video">Видео</option>
+                        <option value="camera">Камера</option>
+                        <option value="stream">Стрим по ссылке</option>
+                    </select>
+                    <button id="refresh-history" class="refresh-button">Обновить</button>
+                </div>
+                <div id="history-list" class="history-list"></div>
+            </div>
+        </div>
+
+        <!-- Stats Tab -->
+        <div id="stats-tab" class="tab-content">
+            <div class="stats-section">
+                <h2>Статистика</h2>
+                <div class="stats-grid">
+                    <div class="stat-card large">
+                        <div class="stat-value" id="total-requests">0</div>
+                        <div class="stat-label">Всего запросов</div>
+                    </div>
+                    <div class="stat-card large">
+                        <div class="stat-value" id="total-ships">0</div>
+                        <div class="stat-label">Всего обнаружено судов</div>
+                    </div>
+                    <div class="stat-card large">
+                        <div class="stat-value" id="overall-confidence">0%</div>
+                        <div class="stat-label">Средняя уверенность</div>
+                    </div>
+                </div>
+                <div class="report-controls">
+                    <h3>Генерация отчетов</h3>
+                    <div class="report-buttons">
+                        <button id="generate-pdf" class="report-button">📄 Сгенерировать PDF</button>
+                        <button id="generate-excel" class="report-button">📊 Сгенерировать Excel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/camera.js"></script>
+    <script src="/static/js/visualization.js"></script>
+</body>
+</html>
